@@ -7,6 +7,21 @@
   font-weight: bold;
   src: url(../assets/fonts/NotoSerifGujarati-Bold.ttf);
 }
+@font-face {
+  font-family: GuSans;
+  font-weight: bold;
+  src: url(../assets/fonts/NotoSansGujarati-Bold.ttf);
+}
+@font-face {
+  font-family: GuHind;
+  font-weight: bold;
+  src: url(../assets/fonts/HindVadodara-Bold.ttf);
+}
+@font-face {
+  font-family: GuMukta;
+  font-weight: bold;
+  src: url(../assets/fonts/MuktaVaani-Bold.ttf);
+}
 * {
   box-sizing: border-box;
 }
@@ -582,4 +597,27 @@ select {
 }
 #form label[hidden] {
   display: none;
+}
+#cardFonts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+#cardFonts button {
+  padding: 11px 3px 9px;
+  gap: 4px;
+  font-size: 12px;
+}
+#cardFonts button:disabled {
+  opacity: 0.5;
+  cursor: wait;
+}
+#cardFonts span {
+  font-size: 23px;
+  font-weight: bold;
+  line-height: 1.45;
+}
+#fontStatus:not(:empty) {
+  display: block;
+  color: var(--wine);
+  margin-top: 8px;
 }

@@ -9,6 +9,44 @@ const canvas = document.querySelector("#board canvas"),
 setupForm($, groups);
 setupPortrait($, draw);
 setupExport($, canvas);
+let cardFont = "Gu";
+const fontChoices = [
+  ["Gu", "Noto Serif Gujarati"],
+  ["GuSans", "Noto Sans Gujarati"],
+  ["GuHind", "Hind Vadodara"],
+  ["GuMukta", "Mukta Vaani"],
+];
+const sampleText = "પ્રાર્થના";
+const unavailable = [];
+for (const [family, name] of fontChoices) {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.disabled = true;
+  button.setAttribute("aria-label", name);
+  button.setAttribute("aria-pressed", String(family === cardFont));
+  const sample = document.createElement("span");
+  sample.lang = "gu";
+  sample.setAttribute("aria-hidden", "true");
+  sample.style.fontFamily = family + ", Gu, serif";
+  sample.textContent = sampleText;
+  button.append(sample, name);
+  $("cardFonts").append(button);
+  button.onclick = () => {
+    cardFont = family;
+    for (const choice of $("cardFonts").children) {
+      choice.setAttribute("aria-pressed", String(choice === button));
+    }
+    draw();
+  };
+  // Only enable a face once canvas can use its actual glyph metrics.
+  document.fonts.load("bold 40px " + family, sampleText).then((faces) => {
+    if (!faces.length) throw new Error("Font unavailable");
+    button.disabled = false;
+  }).catch(() => {
+    unavailable.push(name);
+    $("fontStatus").textContent = "Could not load " + unavailable.join(", ") + ".";
+  });
+}
 const fields = groups.flatMap(([, , rows]) => rows.map(([id]) => id));
 const privateFields = groups[0][2].map((row) => row[0]);
 const occasionFields = [
@@ -133,6 +171,7 @@ changeOccasion("yatra");
 function readValues() {
   const data = {
     occasion: current,
+    cardFont,
     showPhoto: $("showPhoto").checked,
     templeVisible: $("templeVisible").checked,
   };

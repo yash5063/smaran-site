@@ -41,7 +41,8 @@ export function renderCard(
     ],
     "\n",
   );
-  const font = (size) => "bold " + size + "px Gu, Georgia, serif";
+  const family = v.cardFont || "Gu";
+  const font = (size) => `bold ${size}px ${family}, Gu, Georgia, serif`;
   // Plan each block before painting. A name remains in its own row even if it wraps.
   function measure(factor, picture, gap, two) {
     const unit = Math.sqrt(scale) * factor;
