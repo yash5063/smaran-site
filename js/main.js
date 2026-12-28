@@ -15,6 +15,12 @@ const fontChoices = [
   ["GuSans", "Noto Sans Gujarati"],
   ["GuHind", "Hind Vadodara"],
   ["GuMukta", "Mukta Vaani"],
+  ["GuBaloo", "Baloo Bhai 2"],
+  ["GuShrikhand", "Shrikhand"],
+  ["GuRasa", "Rasa"],
+  ["GuAnek", "Anek Gujarati"],
+  ["GuMogra", "Mogra"],
+  ["GuFarsan", "Farsan"],
 ];
 const sampleText = "પ્રાર્થના";
 const unavailable = [];

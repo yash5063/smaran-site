@@ -22,6 +22,36 @@
   font-weight: bold;
   src: url(../assets/fonts/MuktaVaani-Bold.ttf);
 }
+@font-face {
+  font-family: GuBaloo;
+  font-weight: 400 800;
+  src: url(../assets/fonts/BalooBhai2-Variable.ttf);
+}
+@font-face {
+  font-family: GuShrikhand;
+  font-weight: bold;
+  src: url(../assets/fonts/Shrikhand-Regular.ttf);
+}
+@font-face {
+  font-family: GuRasa;
+  font-weight: 300 700;
+  src: url(../assets/fonts/Rasa-Variable.ttf);
+}
+@font-face {
+  font-family: GuAnek;
+  font-weight: 100 800;
+  src: url(../assets/fonts/AnekGujarati-Variable.ttf);
+}
+@font-face {
+  font-family: GuMogra;
+  font-weight: bold;
+  src: url(../assets/fonts/Mogra-Regular.ttf);
+}
+@font-face {
+  font-family: GuFarsan;
+  font-weight: bold;
+  src: url(../assets/fonts/Farsan-Regular.ttf);
+}
 * {
   box-sizing: border-box;
 }
