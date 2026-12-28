@@ -493,3 +493,93 @@ dialog {
 #link {
   color: var(--wine);
 }
+[hidden] {
+  display: none !important;
+}
+select {
+  display: block;
+  background: white;
+  color: inherit;
+  font:
+    16px/1.5 Arial,
+    Gu;
+  border: 1px solid #ddd5cf;
+  border-radius: 8px;
+  padding: 10px;
+  width: 100%;
+  margin-top: 7px;
+}
+.toggle {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.toggle input {
+  width: auto;
+  margin: 0;
+  accent-color: var(--wine);
+}
+#designs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: stretch;
+}
+#designs button {
+  justify-content: space-between;
+  line-height: 1.3;
+  position: relative;
+}
+#designs canvas {
+  width: 100%;
+  height: auto;
+  max-height: 165px;
+  object-fit: contain;
+  box-shadow: none;
+  border-radius: 3px;
+}
+#designs .overflow:after {
+  content: "Needs space";
+  position: absolute;
+  top: 8px;
+  background: #632837;
+  color: white;
+  padding: 4px;
+  font: 11px Arial;
+}
+#devotion button {
+  font-size: 12px;
+  padding: 7px 10px;
+  margin-bottom: 14px;
+}
+#devotionNote {
+  display: block;
+}
+#sizes + .ratioTitle {
+  margin-top: 16px;
+}
+#occasion {
+  font-weight: bold;
+  color: var(--wine);
+}
+#board {
+  max-width: 100%;
+}
+@media print {
+  body.invalid #board {
+    display: none;
+  }
+  body.invalid #warn {
+    display: block;
+    position: static;
+  }
+}
+#designs button canvas {
+  width: 100%;
+  height: auto;
+}
+#devotion[hidden] {
+  display: none;
+}
+#form label[hidden] {
+  display: none;
+}

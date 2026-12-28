@@ -18,6 +18,7 @@ export function setupPortrait($, draw) {
       old.replaceWith(img);
       if (custom) URL.revokeObjectURL(old.src);
       custom = true;
+      $("showPhoto").checked = true;
       $("move").hidden = false;
       $("zoom").value = 100;
       $("x").value = $("y").value = 0;

@@ -1,58 +1,167 @@
-import { groups, themes, formats } from "./config.js";
+import { groups, themes, formats, occasions, artwork } from "./config.js";
 import { setupForm } from "./form.js";
 import { setupPortrait } from "./portrait.js";
 import { setupExport } from "./export.js";
 import { renderCard } from "./renderer.js";
-const $ = (id) => document.getElementById(id),
-  canvas = document.querySelector("canvas"),
-  ctx = canvas.getContext("2d"),
+const $ = (id) => document.getElementById(id);
+const canvas = document.querySelector("#board canvas"),
   article = document.querySelector("article");
-
 setupForm($, groups);
 setupPortrait($, draw);
 setupExport($, canvas);
-const fields = groups
-  .flatMap(([, , rows]) => rows.map(([id]) => id))
-  .concat(["zoom", "x", "y"]);
-const val = (id) => $(id).value.trim();
-let theme = 0,
-  format = 0;
-const frames = themes.map(([label, src], i) => {
-  const image = new Image();
-  image.alt = "";
-  image.src = src;
-  const b = document.createElement("button");
-  b.append(image, label);
-  b.onclick = () => {
+const fields = groups.flatMap(([, , rows]) => rows.map(([id]) => id));
+const privateFields = groups[0][2].map((row) => row[0]);
+const occasionFields = [
+  "title",
+  "intro",
+  "body",
+  "event",
+  "when",
+  "from",
+  "until",
+  "viewing",
+  "address",
+  "destination",
+  "schedule",
+  "noteText",
+  "sign",
+];
+const saved = new Map();
+let current = "",
+  theme = 0,
+  format = 0,
+  ready = false,
+  galleryTimer,
+  memorialNames = $("names").value,
+  invitationNames = "સમસ્ત પટેલ પરિવાર";
+const extras = [null, null];
+let lastMemorialTheme = 0,
+  pujaTheme = 5,
+  previousTemple = false;
+const labels = ["અવસાન", "અક્ષરનિવાસ"];
+const messageDrafts = new Map();
+function switchWording(wasTemple, isTemple) {
+  if (current === "pancham" || wasTemple === isTemple) return;
+  const oldKey = current + wasTemple,
+    newKey = current + isTemple;
+  const source = occasions[current].body;
+  const spiritual = source.replace(
+    "નું {date} અવસાન થયું છે.",
+    " {date} અક્ષરનિવાસી થયાં છે.",
+  );
+  messageDrafts.set(oldKey, $("body").value);
+  const oldDefault = wasTemple ? spiritual : source;
+  const newDefault = isTemple ? spiritual : source;
+  $("body").value =
+    messageDrafts.get(newKey) ??
+    ($("body").value === oldDefault ? newDefault : $("body").value);
+  if ($("deathLabel").value === labels[Number(wasTemple)])
+    $("deathLabel").value = labels[Number(isTemple)];
+}
+const images = {};
+for (const [name, src] of Object.entries(artwork)) {
+  const img = new Image();
+  img.src = src;
+  images[name] = img;
+}
+const tiles = themes.map(([name], i) => {
+  const button = document.createElement("button"),
+    tile = document.createElement("canvas");
+  tile.width = 216;
+  tile.setAttribute("aria-hidden", "true");
+  button.append(tile, name);
+  button.onclick = () => {
+    const next = themes[i][7] === "temple";
+    switchWording(previousTemple, next);
+    previousTemple = next;
     theme = i;
     draw();
   };
-  $("designs").append(b);
-  return image;
+  $("designs").append(button);
+  return tile;
 });
-formats.forEach(([label, H], i) => {
-  const b = document.createElement("button"),
+formats.forEach(([name, H], i) => {
+  const button = document.createElement("button"),
     icon = document.createElement("i");
   icon.style.width = (18 * 1080) / H + "px";
-  b.append(icon, label);
-  b.onclick = () => {
+  button.append(icon, name);
+  button.onclick = () => {
     format = i;
     draw();
   };
-  $("sizes").append(b);
+  $("sizes").append(button);
 });
-
-let ready = false;
+function changeOccasion(key) {
+  if (current === key) return;
+  if (current === "pancham") pujaTheme = theme;
+  else lastMemorialTheme = theme;
+  if (current) {
+    saved.set(current, {
+      ...Object.fromEntries(occasionFields.map((id) => [id, $(id).value])),
+      showPhoto: $("showPhoto").checked,
+      wasTemple: previousTemple,
+    });
+    if (current === "pancham") invitationNames = $("names").value;
+    else memorialNames = $("names").value;
+  }
+  current = key;
+  const puja = key === "pancham",
+    data = saved.get(key) || occasions[key];
+  $("names").value = puja ? invitationNames : memorialNames;
+  $("showPhoto").checked = data.showPhoto ?? !puja;
+  for (const id of privateFields) $(id).parentElement.hidden = puja;
+  $("full").closest("details").hidden = puja;
+  for (const id of occasionFields) {
+    $(id).value = data[id] ?? "";
+    $(id).parentElement.hidden =
+      !Object.hasOwn(occasions[key], id) &&
+      !["noteText", "viewing"].includes(id);
+  }
+  $("viewing").parentElement.hidden = key !== "yatra";
+  $("body").closest("section").querySelector("small").hidden = puja;
+  $("when").parentElement.firstChild.textContent =
+    key === "besanu" ? "Date" : "Date and time";
+  theme = puja ? pujaTheme : lastMemorialTheme;
+  previousTemple = themes[theme][7] === "temple";
+  switchWording(data.wasTemple ?? false, previousTemple);
+  if (!puja && labels.includes($("deathLabel").value))
+    $("deathLabel").value = labels[Number(previousTemple)];
+  draw();
+}
+$("occasion").onchange = () => changeOccasion($("occasion").value);
+changeOccasion("yatra");
+function readValues() {
+  const data = {
+    occasion: current,
+    showPhoto: $("showPhoto").checked,
+    templeVisible: $("templeVisible").checked,
+  };
+  for (const id of [
+    ...fields,
+    "columns",
+    "zoom",
+    "x",
+    "y",
+    "invocation",
+    "greeting",
+  ]) {
+    data[id] =
+      fields.includes(id) && $(id).parentElement.hidden
+        ? ""
+        : String($(id).value ?? "").trim();
+  }
+  return data;
+}
 function draw() {
   if (!ready) return;
-  const [ratio, H] = formats[format],
-    frame = frames[theme];
+  const [ratio, H] = formats[format];
+  $("devotion").hidden = themes[theme][7] !== "temple";
   if (canvas.height !== H) canvas.height = H;
   canvas.style.setProperty("--ratio", 1080 / H);
   $("pixels").textContent = "1080 × " + H + " px";
   $("info").textContent = ratio + " · 1080 × " + H;
   $("link").download =
-    "Smaran-" + themes[theme][0].replace(" ", "-") + "-1080x" + H + ".png";
+    "Smaran-" + themes[theme][0].replaceAll(" ", "-") + "-1080x" + H + ".png";
   for (const [id, n] of [
     ["designs", theme],
     ["sizes", format],
@@ -61,24 +170,76 @@ function draw() {
       b.setAttribute("aria-pressed", String(n === i)),
     );
   }
-
-  $("percent").value = val("zoom") + "%";
-  const values = Object.fromEntries(fields.map((id) => [id, val(id)]));
-  const bad = !renderCard(ctx, {
-    H,
-    frame,
-    colors: themes[theme],
-    portrait: $("thumb"),
-    values,
-  });
-  $("warn").textContent = bad
-    ? "Text is too long. Shorten it before downloading."
-    : "";
-  $("save").disabled = $("print").disabled = bad;
+  $("percent").value = $("zoom").value + "%";
+  const values = readValues();
+  function paint(target, i) {
+    const colors = themes[i];
+    const context = target.getContext("2d");
+    const zoom = target.width / 1080;
+    context.setTransform(zoom, 0, 0, zoom, 0, 0);
+    return renderCard(context, {
+      H,
+      frame: images[colors[1]],
+      colors,
+      portrait: $("thumb"),
+      values,
+      spiritual: extras,
+    });
+  }
+  const valid = paint(canvas, theme);
+  $("warn").textContent = valid
+    ? ""
+    : "Try Simple Elegance, 9:16, automatic columns or shorter text.";
+  $("save").disabled = $("print").disabled = !valid;
+  document.body.classList.toggle("invalid", !valid);
+  clearTimeout(galleryTimer);
+  galleryTimer = setTimeout(() => {
+    tiles.forEach((tile, i) => {
+      tile.height = Math.round(H / 5);
+      tile.parentElement.classList.toggle("overflow", !paint(tile, i));
+    });
+  }, 160);
+}
+for (const [i, id] of ["deity", "guru"].entries()) {
+  const input = $(id);
+  let version = 0;
+  const clear = $(i ? "clearGuru" : "clearDeity");
+  clear.hidden = true;
+  clear.onclick = () => {
+    version++;
+    input.value = "";
+    extras[i] = null;
+    clear.hidden = true;
+    $("devotionNote").textContent = "";
+    draw();
+  };
+  input.onchange = async () => {
+    const file = input.files[0];
+    if (!file) return;
+    const request = ++version,
+      img = new Image(),
+      url = URL.createObjectURL(file);
+    try {
+      if (!["image/png", "image/jpeg", "image/webp"].includes(file.type))
+        throw Error();
+      img.src = url;
+      await img.decode();
+      if (request !== version) return;
+      extras[i] = img;
+      clear.hidden = false;
+      $("devotionNote").textContent = "";
+      draw();
+    } catch {
+      if (request === version)
+        $("devotionNote").textContent = "Choose a valid PNG, JPG or WebP.";
+    } finally {
+      URL.revokeObjectURL(url);
+    }
+  };
 }
 $("save").disabled = $("print").disabled = true;
 Promise.all([
-  ...frames.map((f) => f.decode()),
+  ...Object.values(images).map((img) => img.decode()),
   $("thumb").decode(),
   document.fonts.load("bold 40px Gu", "શાંતિ"),
   document.fonts.load("40px Gu", "શાંતિ"),
@@ -88,22 +249,20 @@ Promise.all([
     draw();
   })
   .catch(
-    () =>
-      ($("warn").textContent =
-        "Could not load artwork or fonts. Please reload."),
+    () => ($("warn").textContent = "Could not load the editor. Please reload."),
   );
 $("form").onsubmit = (e) => e.preventDefault();
 document.querySelector("aside").oninput = (e) => {
-  if (e.target.id !== "file") draw();
+  if (e.target.type !== "file" && e.target.id !== "occasion") draw();
 };
 $("reset").onclick = () => {
-  if (confirm("Remove your photo and restore all sample details?")) {
+  if (confirm("Remove the photos and restore the sample details?")) {
     $("form").reset();
     location.reload();
   }
 };
 $("expand").onclick = () => {
-  let large = article.classList.toggle("large");
+  const large = article.classList.toggle("large");
   $("expand").lastChild.textContent = large ? "Fit" : "Enlarge";
   article.scrollTop = 0;
 };

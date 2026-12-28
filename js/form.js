@@ -31,6 +31,10 @@ export function setupForm($, groups) {
       "</section>";
     $("form").append(d);
   }
+  $("names").parentElement.insertAdjacentHTML(
+    "beforebegin",
+    '<label>Family layout<select id="columns"><option value="auto">Auto</option><option value="one">One column</option><option value="two">Two columns</option></select></label>',
+  );
   const icons = {
     reset: "M3 11a9 9 0 1 1 2 7M3 4v7h7",
     print: "M6 8V3h12v5M6 17H2V8h20v9h-4M6 14h12v7H6zM18 11h1",

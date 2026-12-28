@@ -28,16 +28,18 @@
     <main>
       <aside>
         <h1>Card details</h1>
-        <p>Edit the details to personalize your card.</p>
+        <p>Choose an occasion, then replace the example details.</p>
+        <label
+          >Occasion · પ્રસંગ<select id="occasion" lang="gu">
+            <option value="yatra">અંતિમ યાત્રા</option>
+            <option value="besanu">બેસણું</option>
+            <option value="rites">ઉત્તરક્રિયા</option>
+            <option value="pancham">ઋષિ પાંચમ</option>
+          </select></label
+        >
         <details open>
           <summary data-icon="photo">Design &amp; size</summary>
           <section>
-            <div
-              id="designs"
-              class="choices"
-              role="group"
-              aria-label="Card template"
-            ></div>
             <div class="row ratioTitle">
               Aspect ratio <small id="pixels"></small>
             </div>
@@ -47,16 +49,27 @@
               role="group"
               aria-label="Aspect ratio"
             ></div>
+            <div class="ratioTitle">Template</div>
+            <div
+              id="designs"
+              class="choices"
+              role="group"
+              aria-label="Card template"
+            ></div>
           </section>
         </details>
         <details open>
           <summary data-icon="photo">Portrait</summary>
           <section>
+            <label class="toggle"
+              ><input type="checkbox" id="showPhoto" checked /> Show portrait on
+              card</label
+            >
             <div class="photo">
               <img
                 id="thumb"
-                src="assets/images/sample.jpg"
-                alt="Sample portrait"
+                src="assets/images/placeholder.jpg"
+                alt="Portrait placeholder"
               />
               <div>
                 <button id="upload" data-icon="upload">Upload photo</button
@@ -75,8 +88,8 @@
                 id="zoom"
                 min="100"
                 max="350"
-                value="130"
-              /><output id="percent">130%</output>
+                value="100"
+              /><output id="percent">100%</output>
             </div>
             <div id="move" hidden>
               <div class="row adjust">
@@ -100,6 +113,36 @@
                 />
               </div>
             </div>
+          </section>
+        </details>
+        <details id="devotion" hidden open>
+          <summary data-icon="photo">Mandir details</summary>
+          <section>
+            <label
+              >Top line<input
+                id="invocation"
+                value="॥ શ્રી સ્વામિનારાયણો વિજયતે ॥"
+            /></label>
+            <label
+              >Greeting<input id="greeting" value="જય સ્વામિનારાયણ"
+            /></label>
+            <label class="toggle"
+              ><input type="checkbox" id="templeVisible" checked /> Show mandir
+              artwork</label
+            >
+            <label
+              >Maharaj–Swami image<input
+                type="file"
+                id="deity"
+                accept="image/jpeg,image/png,image/webp" /></label
+            ><button id="clearDeity">Remove image</button>
+            <label
+              >Additional spiritual image<input
+                type="file"
+                id="guru"
+                accept="image/jpeg,image/png,image/webp" /></label
+            ><button id="clearGuru">Remove image</button>
+            <small id="devotionNote" role="status"></small>
           </section>
         </details>
         <form id="form" autocomplete="off"></form>
