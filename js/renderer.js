@@ -5,10 +5,11 @@ export function renderCard(
 ) {
   const [, , titleColor, ink, panel, contrast, accent, layout, background] = colors;
   const illustrated = layout === "illustrated";
+  const arch = layout === "arch", sage = layout === "sage", indigo = layout === "indigo";
   const river = colors[1] === "river";
   const classic = layout === "classic" || layout === "compact";
   const temple = layout === "temple",
-    side = layout === "side" && v.showPhoto,
+    side = (layout === "side" || sage) && v.showPhoto,
     oval = layout === "oval" && v.showPhoto;
   const scale = H / 1920,
     width = 940;
@@ -114,7 +115,7 @@ export function renderCard(
     );
     const ph = Math.round(H * picture),
       top = classic ? Math.max(title.h + 36, Math.round(214 * scale)) : 40;
-    if (!classic && !illustrated) add(title);
+    if (!classic && !illustrated && !indigo) add(title);
     if (temple) {
       blocks.unshift(text(v.invocation, 38, titleColor, 930));
       add(text(v.greeting, 34, titleColor));
@@ -163,7 +164,7 @@ export function renderCard(
       });
     const info = stack(
       [
-        text(full, 54, titleColor, infoWidth),
+        text(full, sage && side ? 46 : 54, titleColor, infoWidth),
         text(
           join([flank ? "" : birth, flank ? "" : death, label("ઉંમર", v.age)]),
           36,
@@ -198,14 +199,14 @@ export function renderCard(
             ctx,
             portrait,
             v,
-            253,
+            sage ? 830 : 253,
             y + (h - p) / 2,
-            p * 0.8,
+            p * (sage ? 0.85 : 0.8),
             p,
             accent,
-            false,
+            sage,
           );
-          info.paint(720, y + (h - info.h) / 2);
+          info.paint(sage ? 360 : 720, y + (h - info.h) / 2);
         },
       });
     } else {
@@ -213,7 +214,18 @@ export function renderCard(
         add({
           h: ph,
           paint(x, y) {
-            if (oval) {
+            if (arch) {
+              const w = ph * 0.78;
+              ctx.save();
+              ctx.beginPath();
+              ctx.roundRect(x - w / 2, y, w, ph, [w / 2, w / 2, 5, 5]);
+              ctx.strokeStyle = accent;
+              ctx.lineWidth = 10;
+              ctx.stroke();
+              ctx.clip();
+              crop(ctx, portrait, v, x, y, w, ph, null, false);
+              ctx.restore();
+            } else if (oval) {
               const w = ph * 0.76;
               ctx.drawImage(frame, x - w / 2, y, w, ph);
               crop(
@@ -250,13 +262,20 @@ export function renderCard(
           },
         });
       }
+      if (indigo) add(title);
       add(info);
     }
     if ((full || v.showPhoto) && (v.intro || message))
       add({
-        h: 3,
+        h: arch || indigo || sage ? 36 : 3,
         paint(x, y) {
           ctx.fillStyle = accent;
+          if (arch || indigo || sage) {
+            ctx.fillRect(x - 225, y + 18, 174, 2);
+            ctx.fillRect(x + 51, y + 18, 174, 2);
+            petals(ctx, x, y + 33, sage ? 3 : 5);
+            return;
+          }
           ctx.fillRect(x - 266, y, 532, 2);
         },
       });
@@ -274,6 +293,11 @@ export function renderCard(
           ctx.beginPath();
           ctx.roundRect(70, y, width, this.h, Math.min(25, this.h * 0.22));
           ctx.fill();
+          if (arch) {
+            ctx.fillStyle = accent;
+            ctx.fillRect(70, y, width, 2);
+            ctx.fillRect(70, y + this.h - 2, width, 2);
+          }
           event.paint(x, y + inset);
         },
       });
@@ -310,7 +334,26 @@ export function renderCard(
           ctx.strokeStyle = accent;
           ctx.lineWidth = 3;
           ctx.strokeRect(19, 19, 1042, H - 38);
-          if (layout !== "minimal") {
+          if (sage || arch || indigo) {
+            ctx.fillStyle = accent;
+            for (const dx of [1, -1]) for (const dy of [1, -1]) {
+              ctx.save();
+              ctx.translate(dx === 1 ? 19 : 1061, dy === 1 ? 19 : H - 19);
+              ctx.scale(dx, dy);
+              if (sage) {
+                ctx.rotate(Math.PI * 0.75);
+                petals(ctx, 0, 0, 3, 2.1);
+              } else {
+                ctx.beginPath();
+                ctx.arc(0, 0, 44, 0, Math.PI / 2);
+                ctx.stroke();
+                ctx.beginPath();
+                ctx.arc(16, 16, 5, 0, 2 * Math.PI);
+                ctx.fill();
+              }
+              ctx.restore();
+            }
+          } else if (layout !== "minimal") {
             ctx.lineWidth = 1;
             ctx.strokeRect(28, 28, 1024, H - 56);
           }
@@ -321,6 +364,9 @@ export function renderCard(
     };
   }
   const size = {
+    arch: 0.24,
+    sage: 0.21,
+    indigo: 0.19,
     illustrated: 0,
     classic: 0.329,
     compact: 0.217,
@@ -358,12 +404,30 @@ export function renderCard(
   }
   ctx.fillStyle = "#fff8ee";
   ctx.fillRect(0, 0, 1080, H);
-  ctx.fillStyle = ink === "#fff8e5" ? "#49291a" : ink;
+  ctx.fillStyle = indigo || ink === "#fff8e5" ? "#49291a" : ink;
   ctx.font = font(40);
   ctx.textAlign = "center";
   ctx.fillText("Content needs more space", 540, H / 2 - 30);
   ctx.fillText("Try 9:16 or Simple Elegance", 540, H / 2 + 40);
   return false;
+}
+
+function petals(ctx, x, y, count, size = 1) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(size, size);
+  const half = (count - 1) / 2;
+  ctx.rotate(-half * 0.59);
+  for (let i = -half; i <= half; i++) {
+    const length = 36 - Math.abs(i) * 3;
+    ctx.beginPath();
+    ctx.moveTo(0, -3);
+    ctx.quadraticCurveTo(-13, -19, 0, -length);
+    ctx.quadraticCurveTo(13, -19, 0, -3);
+    ctx.fill();
+    ctx.rotate(0.59);
+  }
+  ctx.restore();
 }
 
 function contain(ctx, img, cx, y, w, h) {
