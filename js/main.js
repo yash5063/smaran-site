@@ -1,14 +1,16 @@
+import { setupLayout } from "./layout.js";
 import { groups, themes, formats, occasions, artwork } from "./config.js";
 import { setupForm } from "./form.js";
 import { setupPortrait } from "./portrait.js";
 import { setupExport } from "./export.js";
-import { renderCard } from "./renderer.js";
+import { renderCard } from "./renderer.js?v=layout1";
 const $ = (id) => document.getElementById(id);
 const canvas = document.querySelector("#board canvas"),
   article = document.querySelector("article");
 setupForm($, groups);
 setupPortrait($, draw);
 setupExport($, canvas);
+const layout = setupLayout($, canvas, draw);
 let cardFont = "Gu";
 const fontChoices = [
   ["Gu", "Noto Serif Gujarati"],
@@ -197,7 +199,7 @@ function readValues() {
   }
   return data;
 }
-function draw() {
+function draw(previewOnly = false) {
   if (!ready) return;
   const [ratio, H] = formats[format];
   $("devotion").hidden = themes[theme][7] !== "temple";
@@ -222,7 +224,10 @@ function draw() {
     const context = target.getContext("2d");
     const zoom = target.width / 1080;
     context.setTransform(zoom, 0, 0, zoom, 0, 0);
-    return renderCard(context, {
+    const session = layout.begin(current + ":" + i + ":" + H, target);
+    const ok = renderCard(context, {
+      edits: session.edits,
+      place: session.place,
       H,
       frame: images[colors[1]],
       colors,
@@ -230,6 +235,8 @@ function draw() {
       values,
       spiritual: extras,
     });
+    session.finish();
+    return ok;
   }
   const valid = paint(canvas, theme);
   $("warn").textContent = valid
@@ -237,6 +244,7 @@ function draw() {
     : "Try Simple Elegance, 9:16, automatic columns or shorter text.";
   $("save").disabled = $("print").disabled = !valid;
   document.body.classList.toggle("invalid", !valid);
+  if (previewOnly === true) return;
   clearTimeout(galleryTimer);
   galleryTimer = setTimeout(() => {
     tiles.forEach((tile, i) => {

@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Smaran | Memorial Card Studio</title>
-    <link rel="stylesheet" href="css/editor.css" />
+    <link rel="stylesheet" href="css/editor.css?v=layout1" />
   </head>
   <body>
     <header>
@@ -157,15 +157,33 @@
             ><span id="info">9:16 &nbsp;·&nbsp; 1080 × 1920</span>
           </div>
           <div class="tools">
+            <button id="customize" type="button" aria-pressed="false">Edit layout</button>
             <button id="expand" data-icon="expand">Enlarge</button>
           </div>
         </div>
+        <div id="layoutTools" hidden>
+          <select id="element" aria-label="Select element"></select>
+          <button id="shrink" aria-label="Make smaller">−</button>
+          <button id="grow" aria-label="Make larger">+</button>
+          <button id="undo">Undo</button>
+          <button id="redo">Redo</button>
+          <button id="restore">Reset selected</button>
+          <button id="autoLayout">Reset layout</button>
+          <small>Drag to move · Pull a corner to resize · Arrow keys to nudge</small>
+        </div>
         <div id="board">
-          <canvas
-            width="1080"
-            height="1920"
-            aria-label="Gujarati memorial card"
-          ></canvas>
+          <div id="surface">
+            <canvas
+              width="1080"
+              height="1920"
+              aria-label="Gujarati memorial card"
+              tabindex="0"
+            ></canvas>
+            <div id="selection" aria-hidden="true" hidden>
+              <i data-corner="nw"></i><i data-corner="ne"></i>
+              <i data-corner="sw"></i><i data-corner="se"></i>
+            </div>
+          </div>
         </div>
         <div role="alert" id="warn"></div>
       </article>
@@ -178,6 +196,6 @@
         ><button id="closeExport">Close</button>
       </div>
     </dialog>
-    <script type="module" src="js/main.js"></script>
+    <script type="module" src="js/main.js?v=layout1"></script>
   </body>
 </html>

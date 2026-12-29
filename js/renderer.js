@@ -1,7 +1,7 @@
 // The same layout calculation drives thumbnails, the preview and the exported PNG.
 export function renderCard(
   ctx,
-  { H, colors, frame, portrait, values: v, spiritual = [] },
+  { H, colors, frame, portrait, values: v, spiritual = [], place = (_, paint) => paint(), edits = {} },
 ) {
   const [, , titleColor, ink, panel, contrast, accent, layout, background] = colors;
   const illustrated = layout === "illustrated";
@@ -47,6 +47,19 @@ export function renderCard(
   );
   const family = v.cardFont || "Gu";
   const font = (size) => `bold ${size}px ${family}, Gu, Georgia, serif`;
+  // Positions are in export pixels, independent of the preview zoom.
+  function layer(id, x, y, w, h, paint) {
+    if (!h) return;
+    place({ id, x, y: y + h / 2, w, h }, paint);
+  }
+  function editable(id, item, width = item.w) {
+    return {
+      h: item.h,
+      paint(x, y) {
+        layer(id, x, y, width, item.h, () => item.paint(x, y));
+      },
+    };
+  }
   // Plan each block before painting. A name remains in its own row even if it wraps.
   function measure(factor, picture, gap, two) {
     const unit = Math.sqrt(scale) * factor;
@@ -70,6 +83,7 @@ export function renderCard(
         if (line) lines.push(line);
       }
       return {
+        w: Math.min(w, Math.max(48, ...lines.map(line => ctx.measureText(line).width + 12))),
         h: lines.length * step,
         paint(x, y) {
           ctx.fillStyle = color;
@@ -108,18 +122,18 @@ export function renderCard(
     const add = (item) => {
       if (item?.h) blocks.push(item);
     };
-    const title = text(
+    const title = editable("Heading", text(
       v.title ? "॥ " + v.title + " ॥" : "",
       classic ? 70 : 60,
       titleColor,
       classic ? 624 : 890,
-    );
+    ));
     const ph = Math.round(H * picture),
       top = classic ? Math.max(title.h + 36, Math.round(214 * scale)) : 40;
     if (!classic && !illustrated && !indigo) add(title);
     if (temple) {
-      blocks.unshift(text(v.invocation, 38, titleColor, 930));
-      add(text(v.greeting, 34, titleColor));
+      blocks.unshift(editable("Invocation", text(v.invocation, 38, titleColor, 930)));
+      add(editable("Greeting", text(v.greeting, 34, titleColor)));
       const photos = spiritual.filter(Boolean);
       if (v.templeVisible || photos.length) {
         const h = Math.round(Math.min(278, ph * 0.55));
@@ -127,7 +141,7 @@ export function renderCard(
           h,
           paint(x, y) {
             if (v.templeVisible)
-              contain(ctx, frame, x, y, photos.length ? 525 : 920, h);
+              contain(ctx, frame, x, y, photos.length ? 525 : 920, h, layer, "Mandir");
             photos.forEach((img, i) =>
               contain(
                 ctx,
@@ -144,7 +158,7 @@ export function renderCard(
                         : -210),
                 y,
                 v.templeVisible ? 185 : 365,
-                h,
+                h, layer, img === spiritual[0] ? "Deity" : "Guru",
               ),
             );
           },
@@ -167,7 +181,7 @@ export function renderCard(
       deep ? "#fffbea" : titleColor, deep ? 840 : infoWidth);
     const info = stack(
       [
-        deep && name.h ? {
+        editable("Name", deep && name.h ? {
           h: name.h + 22,
           paint(x, y) {
             ctx.fillStyle = titleColor;
@@ -179,14 +193,14 @@ export function renderCard(
             ctx.strokeRect(77, y + 6, width - 14, this.h - 12);
             name.paint(x, y + 11);
           },
-        } : name,
-        text(
+        } : name, deep ? width : name.w),
+        editable("Dates", text(
           join([flank ? "" : birth, flank ? "" : death, label("ઉંમર", v.age)]),
           36,
           ink,
           infoWidth,
-        ),
-        text(
+        )),
+        editable("Location", text(
           join(
             [
               label("મૂળ ગામ", v.village),
@@ -199,8 +213,8 @@ export function renderCard(
           34,
           ink,
           infoWidth,
-        ),
-        text(label("તિથિ", v.tithi), 33, ink, infoWidth),
+        )),
+        editable("Tithi", text(label("તિથિ", v.tithi), 33, ink, infoWidth)),
       ],
       Math.max(4, gap / 2),
     );
@@ -210,23 +224,16 @@ export function renderCard(
         h,
         paint(x, y) {
           const p = Math.min(400, h);
-          crop(
-            ctx,
-            portrait,
-            v,
-            sage ? 830 : 253,
-            y + (h - p) / 2,
-            p * (sage ? 0.85 : 0.8),
-            p,
-            accent,
-            sage,
-          );
+          const cx = sage ? 830 : 253, py = y + (h - p) / 2;
+          const pw = p * (sage ? 0.85 : 0.8);
+          layer("Photo", cx, py, pw, p, () =>
+            crop(ctx, portrait, v, cx, py, pw, p, accent, sage));
           info.paint(sage ? 360 : 720, y + (h - info.h) / 2);
         },
       });
     } else {
       if (v.showPhoto && !classic && !illustrated) {
-        add({
+        const photo = {
           h: ph,
           paint(x, y) {
             if (deep || pushpa) {
@@ -256,14 +263,6 @@ export function renderCard(
                 accent,
                 true,
               );
-              if (flank)
-                for (const [line, pos] of [
-                  [birth, 185],
-                  [death, 895],
-                ]) {
-                  const b = text(line, 34, ink, 250);
-                  b.paint(pos, y + (ph - b.h) / 2);
-                }
             } else
               crop(
                 ctx,
@@ -277,13 +276,27 @@ export function renderCard(
                 true,
               );
           },
+        };
+        const pw = deep || pushpa ? Math.min(850, ph * 2.15)
+          : ph * (oval ? 0.76 : arch ? 0.78 : temple ? 0.8 : 1);
+        add({
+          h: ph,
+          paint(x, y) {
+            editable("Photo", photo, pw).paint(x, y);
+            if (flank) {
+              for (const [id, line, pos] of [["Birth", birth, 185], ["Passing", death, 895]]) {
+                const item = editable(id, text(line, 34, ink, 250));
+                item.paint(pos, y + (ph - item.h) / 2);
+              }
+            }
+          },
         });
       }
       if (indigo) add(title);
       add(info);
     }
     if (!deep && !pushpa && (full || v.showPhoto) && (v.intro || message))
-      add({
+      add(editable("Divider", {
         h: arch || indigo || sage ? 36 : 3,
         paint(x, y) {
           ctx.fillStyle = accent;
@@ -295,15 +308,18 @@ export function renderCard(
           }
           ctx.fillRect(x - 266, y, 532, 2);
         },
-      });
-    add(stack([text(v.intro, 38, titleColor), text(message, 35)], gap * 0.5));
+      }, 532));
+    add(stack([
+      editable("Opening", text(v.intro, 38, titleColor)),
+      editable("Message", text(message, 35)),
+    ], gap * 0.5));
     if (program || v.event) {
       const event = stack(
         [text(v.event, 42, contrast, 868), text(program, 34, contrast, 868)],
         gap * 0.5,
       );
       const inset = 10 + gap * 0.5;
-      add({
+      add(editable("Programme", {
         h: event.h + 2 * inset,
         paint(x, y) {
           ctx.fillStyle = panel;
@@ -317,9 +333,9 @@ export function renderCard(
           }
           event.paint(x, y + inset);
         },
-      });
+      }, width));
     }
-    const rows = [text(v.sign, 37, titleColor, 760)];
+    const rows = [editable("Closing", text(v.sign, 37, titleColor, 760))];
     const familyWidth = classic ? 810 : 940;
     for (let i = 0; i < names.length; i += two ? 2 : 1) {
       const member = (name) => text(name, 34, ink, familyWidth / 2 - 14);
@@ -329,7 +345,8 @@ export function renderCard(
           : text(names[i], 35, ink, familyWidth),
       );
     }
-    add(stack(rows, 2));
+    add(stack([rows[0], editable("Family", stack(rows.slice(1), 2),
+      two && names.length > 1 ? familyWidth : Math.max(0, ...rows.slice(1).map(row => row.w)))], 2));
     const start = illustrated
       ? Math.round((river ? 735 : 795) * scale)
       : top + (classic && v.showPhoto ? ph : 0),
@@ -343,9 +360,9 @@ export function renderCard(
           background ?? (layout === "minimal" ? "#fffeFA" : oval ? "#fff7f2" : "#fff7e9");
         ctx.fillRect(0, 0, 1080, H);
         if (illustrated) {
-          paintIllustration(ctx, frame, portrait, v, river, scale, font, titleColor);
+          paintIllustration(ctx, frame, portrait, v, river, scale, font, titleColor, layer, edits);
         } else if (classic) {
-          traditional(ctx, frame, portrait, v, top, start, H);
+          traditional(ctx, frame, portrait, v, top, start, H, layer, edits);
           title.paint(540, (top - title.h) / 2 + 5);
         } else {
           ctx.strokeStyle = accent;
@@ -449,11 +466,12 @@ function petals(ctx, x, y, count, size = 1) {
   ctx.restore();
 }
 
-function contain(ctx, img, cx, y, w, h) {
+function contain(ctx, img, cx, y, w, h, layer, id) {
   const s = Math.min(w / img.naturalWidth, h / img.naturalHeight);
   const a = img.naturalWidth * s,
     b = img.naturalHeight * s;
-  ctx.drawImage(img, cx - a / 2, y + (h - b) / 2, a, b);
+  layer(id, cx, y + (h - b) / 2, a, b, () =>
+    ctx.drawImage(img, cx - a / 2, y + (h - b) / 2, a, b));
 }
 function crop(ctx, img, v, x, y, w, h, accent, ellipse) {
   const s =
@@ -480,7 +498,7 @@ function crop(ctx, img, v, x, y, w, h, accent, ellipse) {
   );
   ctx.restore();
 }
-function traditional(ctx, frame, portrait, v, top, start, H) {
+function traditional(ctx, frame, portrait, v, top, start, H, layer, edits) {
   const piece = (x, y, r, b, X, Y, R, B) =>
     ctx.drawImage(
       frame,
@@ -498,21 +516,41 @@ function traditional(ctx, frame, portrait, v, top, start, H) {
     const s = (start - top) / 636,
       left = Math.round(540 - 450 * s),
       right = 1080 - left;
-    crop(ctx, portrait, v, 540, top + 80 * s, 330 * s, 405 * s, null, false);
+
     piece(0, 214, 28, 850, 0, top, 28, start);
     piece(28, 214, 90, 850, 28, top, left, start);
-    piece(90, 214, 990, 850, left, top, right, start);
+
     piece(990, 214, 1052, 850, right, top, 1052, start);
     piece(1052, 214, 1080, 850, 1052, top, 1080, start);
   }
   const band = Math.round(H * 0.102);
   piece(0, 850, 1080, 1710, 0, start, 1080, H - band);
   piece(0, 1710, 1080, 1920, 0, H - band, 1080, H);
+  if (v.showPhoto) {
+    const s = (start - top) / 636;
+    const left = Math.round(540 - 450 * s);
+    const center = () => piece(90, 214, 990, 850, left, top, 1080 - left, start);
+    if (edits.Photo) {
+      center();
+      piece(248, 880, 832, 1516, 540 - 292*s, top, 540 + 292*s, start);
+    }
+    layer("Photo", 540, top, 584*s, start - top, () => {
+      ctx.save();
+      if (edits.Photo) {
+        ctx.beginPath();
+        ctx.rect(540 - 292*s, top, 584*s, start - top);
+        ctx.clip();
+      }
+      crop(ctx, portrait, v, 540, top + 80*s, 330*s, 405*s, null, false);
+      center();
+      ctx.restore();
+    });
+  }
 }
 
 // Coordinates follow the original 864 × 1536 artwork. Keep the portrait
 // proportional on shorter cards by extending the scenery on either side.
-function paintIllustration(ctx, frame, portrait, v, river, scale, font, color) {
+function paintIllustration(ctx, frame, portrait, v, river, scale, font, color, layer, edits) {
   ctx.save();
   ctx.scale(1.25, 1.25 * scale);
   const top = river ? 242 : 270;
@@ -529,17 +567,39 @@ function paintIllustration(ctx, frame, portrait, v, river, scale, font, color) {
 
   // Retain the supplied lettering when it matches the selected occasion.
   const original = river ? "ઉત્તરક્રિયા" : "અંતિમ યાત્રા";
-  if (v.title !== original || (v.cardFont && v.cardFont !== "Gu")) {
-    const [x, y, w, h] = river ? [241, 79, 390, 115] : [183, 91, 510, 128];
-    ctx.drawImage(frame, x, 780, w, h, x, y, w, h);
-    if (v.title) {
-      ctx.fillStyle = color;
-      ctx.textAlign = "center";
-      ctx.font = font(72);
-      ctx.fillText(v.title, 432, y + h / 2 + 23, w - 12);
-    }
+  const [tx, ty, tw, th] = river ? [241, 79, 390, 115] : [183, 91, 510, 128];
+  const custom = v.title !== original || v.cardFont !== "Gu" || edits.Heading;
+  if (custom) ctx.drawImage(frame, tx, 780, tw, th, tx, ty, tw, th);
+  const [px, py, pw, ph] = river ? [253, 253, 310, 331] : [285, 278, 300, 310];
+  const X = 432 + (px - 432) * scale;
+  if (edits.Photo && v.showPhoto)
+    ctx.drawImage(frame, px, 764, pw, ph, X, py, pw * scale, ph);
+  ctx.restore();
+  if (v.title) layer("Heading", 540, ty*1.25*scale, tw*1.25, th*1.25*scale, () => {
+    if (!custom) return;
+    ctx.save();
+    ctx.scale(1.25, 1.25 * scale);
+    ctx.fillStyle = color;
+    ctx.textAlign = "center";
+    ctx.font = font(72);
+    ctx.fillText(v.title, 432, ty + th / 2 + 23, tw - 12);
+    ctx.restore();
+  });
+  function drawPhoto() {
+    ctx.save();
+    ctx.scale(1.25, 1.25 * scale);
+    if (edits.Photo && v.showPhoto)
+      ctx.drawImage(frame, px, py, pw, ph, X, py, pw * scale, ph);
+    paintInset(ctx, portrait, v, river, scale);
+    ctx.restore();
   }
+  if (v.showPhoto)
+    layer("Photo", (X + pw*scale/2)*1.25, py*1.25*scale, pw*1.25*scale, ph*1.25*scale, drawPhoto);
+  else drawPhoto();
+}
 
+function paintInset(ctx, portrait, v, river, scale) {
+  ctx.save();
   ctx.translate(432, 0);
   ctx.scale(scale, 1);
   ctx.beginPath();

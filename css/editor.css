@@ -651,3 +651,84 @@ select {
   color: var(--wine);
   margin-top: 8px;
 }
+
+/* Keep controls off the export canvas and out of the print layout. */
+#surface { position: relative; user-select: none; -webkit-user-select: none; }
+#surface canvas { cursor: pointer; }
+#surface.editing canvas { touch-action: none; cursor: move; }
+#selection {
+  position: absolute;
+  outline: 2px solid #096bd4;
+  box-shadow: inset 0 0 0 1px #fff;
+  pointer-events: none;
+}
+#selection i {
+  position: absolute;
+  width: 26px;
+  height: 26px;
+  margin: -13px;
+  pointer-events: auto;
+  touch-action: none;
+  cursor: nwse-resize;
+}
+#selection i::after {
+  content: "";
+  position: absolute;
+  inset: 7px;
+  border-radius: 50%;
+  border: 2px solid #096bd4;
+  background: white;
+}
+#selection [data-corner^="s"] { top: 100%; }
+#selection [data-corner^="n"] { top: 0; }
+#selection [data-corner$="e"] { left: 100%; }
+#selection [data-corner$="w"] { left: 0; }
+#selection [data-corner="ne"], #selection [data-corner="sw"] { cursor: nesw-resize; }
+#surface.snapX::after, #surface.snapY::before {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  background: #e23e94;
+}
+#surface.snapX::after { top: 0; left: 50%; height: 100%; width: 1px; }
+#surface.snapY::before { top: 50%; left: 0; width: 100%; height: 1px; }
+@media screen {
+  #customize[aria-pressed="true"] { background: var(--wine); color: white; }
+  #layoutTools:not([hidden]) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    width: 100%;
+    padding: 0 8px 14px;
+    flex: none;
+  }
+  #layoutTools button, #layoutTools select {
+    font-size: 13px;
+    background: white;
+    padding: 6px 9px;
+    border: 1px solid #d7cdca;
+    border-radius: 7px;
+    width: auto;
+    min-width: 34px;
+    min-height: 34px;
+    justify-content: center;
+  }
+  #layoutTools button:disabled { opacity: .5; }
+  #layoutTools small { text-align: center; width: 100%; font-size: 12px; }
+  article:not(.large):has(.editing) canvas {
+    width: min(calc(max(260px, 100dvh - 287px) * var(--ratio)), 54vw);
+  }
+}
+@media screen and (max-width: 800px) {
+  article:not(.large):has(.editing) canvas { width: min(56dvh * var(--ratio), 90vw); }
+  .bar { flex-wrap: wrap; gap: 5px; }
+  .tools { gap: 2px; }
+  .bar .tools button { padding: 7px; }
+  .bar #info { display: block; margin-left: 0; }
+}
+@media print {
+  #selection, #layoutTools, #surface::before, #surface::after { display: none !important; }
+  #surface canvas { outline: none; }
+}
