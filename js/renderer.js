@@ -4,6 +4,8 @@ export function renderCard(
   { H, colors, frame, portrait, values: v, spiritual = [] },
 ) {
   const [, , titleColor, ink, panel, contrast, accent, layout] = colors;
+  const illustrated = layout === "illustrated";
+  const river = colors[1] === "river";
   const classic = layout === "classic" || layout === "compact";
   const temple = layout === "temple",
     side = layout === "side" && v.showPhoto,
@@ -112,7 +114,7 @@ export function renderCard(
     );
     const ph = Math.round(H * picture),
       top = classic ? Math.max(title.h + 36, Math.round(214 * scale)) : 40;
-    if (!classic) add(title);
+    if (!classic && !illustrated) add(title);
     if (temple) {
       blocks.unshift(text(v.invocation, 38, titleColor, 930));
       add(text(v.greeting, 34, titleColor));
@@ -207,7 +209,7 @@ export function renderCard(
         },
       });
     } else {
-      if (v.showPhoto && !classic) {
+      if (v.showPhoto && !classic && !illustrated) {
         add({
           h: ph,
           paint(x, y) {
@@ -287,8 +289,10 @@ export function renderCard(
       );
     }
     add(stack(rows, 2));
-    const start = top + (classic && v.showPhoto ? ph : 0),
-      bottom = classic ? Math.round(144 * scale) : 44;
+    const start = illustrated
+      ? Math.round((river ? 735 : 795) * scale)
+      : top + (classic && v.showPhoto ? ph : 0),
+      bottom = illustrated ? Math.round((river ? 222 : 128) * scale) : classic ? Math.round(144 * scale) : 44;
     const spare = H - start - bottom - stack(blocks).h;
     return {
       valid: valid && spare >= 0,
@@ -297,7 +301,9 @@ export function renderCard(
         ctx.fillStyle =
           layout === "minimal" ? "#fffeFA" : oval ? "#fff7f2" : "#fff7e9";
         ctx.fillRect(0, 0, 1080, H);
-        if (classic) {
+        if (illustrated) {
+          paintIllustration(ctx, frame, portrait, v, river, scale, font, titleColor);
+        } else if (classic) {
           traditional(ctx, frame, portrait, v, top, start, H);
           title.paint(540, (top - title.h) / 2 + 5);
         } else {
@@ -315,6 +321,7 @@ export function renderCard(
     };
   }
   const size = {
+    illustrated: 0,
     classic: 0.329,
     compact: 0.217,
     side: 0.228,
@@ -418,4 +425,72 @@ function traditional(ctx, frame, portrait, v, top, start, H) {
   const band = Math.round(H * 0.102);
   piece(0, 850, 1080, 1710, 0, start, 1080, H - band);
   piece(0, 1710, 1080, 1920, 0, H - band, 1080, H);
+}
+
+// Coordinates follow the original 864 × 1536 artwork. Keep the portrait
+// proportional on shorter cards by extending the scenery on either side.
+function paintIllustration(ctx, frame, portrait, v, river, scale, font, color) {
+  ctx.save();
+  ctx.scale(1.25, 1.25 * scale);
+  const top = river ? 242 : 270;
+  const end = river ? 588 : 630;
+  const left = 432 - 155 * scale;
+  const band = (x, w, dest, width) =>
+    ctx.drawImage(frame, x, top, w, end - top, dest, top, width, end - top);
+  ctx.drawImage(frame, 0, 0, 864, 1536);
+  if (scale < 1) {
+    band(48, 229, 48, left - 48);
+    band(277, 310, left, 310 * scale);
+    band(587, 229, 864 - left, left - 48);
+  }
+
+  // Retain the supplied lettering when it matches the selected occasion.
+  const original = river ? "ઉત્તરક્રિયા" : "અંતિમ યાત્રા";
+  if (v.title !== original || (v.cardFont && v.cardFont !== "Gu")) {
+    const [x, y, w, h] = river ? [241, 79, 390, 115] : [183, 91, 510, 128];
+    ctx.drawImage(frame, x, 780, w, h, x, y, w, h);
+    if (v.title) {
+      ctx.fillStyle = color;
+      ctx.textAlign = "center";
+      ctx.font = font(72);
+      ctx.fillText(v.title, 432, y + h / 2 + 23, w - 12);
+    }
+  }
+
+  ctx.translate(432, 0);
+  ctx.scale(scale, 1);
+  ctx.beginPath();
+  // Trace the inner gold edge and leave the flowers in front of the photo.
+  if (river) {
+    ctx.moveTo(-87, 268);
+    ctx.lineTo(88, 268);
+    ctx.quadraticCurveTo(90, 279, 103, 281);
+    ctx.lineTo(103, 521);
+    ctx.quadraticCurveTo(90, 524, 89, 534);
+    ctx.lineTo(-58, 534);
+    ctx.lineTo(-78, 514);
+    ctx.quadraticCurveTo(-78, 476, -101, 475);
+    ctx.lineTo(-101, 281);
+    ctx.quadraticCurveTo(-89, 279, -87, 268);
+  } else {
+    ctx.moveTo(-80, 293);
+    ctx.lineTo(79, 293);
+    ctx.quadraticCurveTo(82, 302, 91, 304);
+    ctx.lineTo(91, 496);
+    ctx.lineTo(68, 513);
+    ctx.lineTo(34, 529);
+    ctx.quadraticCurveTo(0, 486, -30, 529);
+    ctx.lineTo(-69, 512);
+    ctx.lineTo(-92, 498);
+    ctx.lineTo(-92, 304);
+    ctx.quadraticCurveTo(-82, 301, -80, 293);
+  }
+  ctx.closePath();
+  ctx.clip();
+  ctx.fillStyle = river ? "#dedbd5" : "#e5dbcf";
+  ctx.fillRect(-105, 265, 210, 274);
+  if (v.showPhoto)
+    crop(ctx, portrait, v, 0, river ? 267 : 292, river ? 208 : 186,
+      river ? 269 : 240, null, false);
+  ctx.restore();
 }

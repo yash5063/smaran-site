@@ -99,6 +99,8 @@ const groups = [
   ],
 ];
 const artwork = {
+  river: "assets/templates/riverside.webp",
+  lamp: "assets/templates/temple-lamp.webp",
   gold: "assets/templates/frame.png",
   silver: "assets/templates/silver.png",
   navy: "assets/templates/lotus.png",
@@ -185,6 +187,26 @@ const themes = [
     "#fff4d6",
     "#cb8434",
     "temple",
+  ],
+  [
+    "Riverside Lotus",
+    "river",
+    "#415765",
+    "#293c45",
+    "#415765",
+    "#fffbf5",
+    "#758e8c",
+    "illustrated",
+  ],
+  [
+    "Temple Diya",
+    "lamp",
+    "#593709",
+    "#462f18",
+    "#694618",
+    "#fff7e7",
+    "#a37a42",
+    "illustrated",
   ],
 ];
 const formats = [
