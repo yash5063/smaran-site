@@ -252,6 +252,28 @@ const themes = [
     "indigo",
     "#172641",
   ],
+  [
+    "Deep Jyot",
+    "plain",
+    "#712319",
+    "#38201b",
+    "#fff8e8",
+    "#582019",
+    "#a16b1c",
+    "deep",
+    "#fff8e8",
+  ],
+  [
+    "Pushpanjali",
+    "plain",
+    "#751b40",
+    "#241c27",
+    "#251928",
+    "#ffffff",
+    "#683453",
+    "pushpa",
+    "#fcf5fa",
+  ],
 ];
 const formats = [
   ["9:16", 1920],

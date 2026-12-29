@@ -5,6 +5,7 @@ export function renderCard(
 ) {
   const [, , titleColor, ink, panel, contrast, accent, layout, background] = colors;
   const illustrated = layout === "illustrated";
+  const deep = layout === "deep", pushpa = layout === "pushpa";
   const arch = layout === "arch", sage = layout === "sage", indigo = layout === "indigo";
   const river = colors[1] === "river";
   const classic = layout === "classic" || layout === "compact";
@@ -162,9 +163,23 @@ export function renderCard(
           text(t, 34, ink, 250).h <= ph * 0.85
         );
       });
+    const name = text(full, sage && side ? 46 : 54,
+      deep ? "#fffbea" : titleColor, deep ? 840 : infoWidth);
     const info = stack(
       [
-        text(full, sage && side ? 46 : 54, titleColor, infoWidth),
+        deep && name.h ? {
+          h: name.h + 22,
+          paint(x, y) {
+            ctx.fillStyle = titleColor;
+            ctx.beginPath();
+            ctx.roundRect(70, y, width, this.h, 10);
+            ctx.fill();
+            ctx.strokeStyle = "#e5bd77";
+            ctx.lineWidth = 2;
+            ctx.strokeRect(77, y + 6, width - 14, this.h - 12);
+            name.paint(x, y + 11);
+          },
+        } : name,
         text(
           join([flank ? "" : birth, flank ? "" : death, label("ઉંમર", v.age)]),
           36,
@@ -214,7 +229,9 @@ export function renderCard(
         add({
           h: ph,
           paint(x, y) {
-            if (arch) {
+            if (deep || pushpa) {
+              memorialPortrait(ctx, portrait, v, x, y, ph, accent, deep);
+            } else if (arch) {
               const w = ph * 0.78;
               ctx.save();
               ctx.beginPath();
@@ -265,7 +282,7 @@ export function renderCard(
       if (indigo) add(title);
       add(info);
     }
-    if ((full || v.showPhoto) && (v.intro || message))
+    if (!deep && !pushpa && (full || v.showPhoto) && (v.intro || message))
       add({
         h: arch || indigo || sage ? 36 : 3,
         paint(x, y) {
@@ -293,7 +310,7 @@ export function renderCard(
           ctx.beginPath();
           ctx.roundRect(70, y, width, this.h, Math.min(25, this.h * 0.22));
           ctx.fill();
-          if (arch) {
+          if (arch || deep) {
             ctx.fillStyle = accent;
             ctx.fillRect(70, y, width, 2);
             ctx.fillRect(70, y + this.h - 2, width, 2);
@@ -364,6 +381,8 @@ export function renderCard(
     };
   }
   const size = {
+    deep: 0.235,
+    pushpa: 0.22,
     arch: 0.24,
     sage: 0.21,
     indigo: 0.19,
@@ -380,7 +399,7 @@ export function renderCard(
       ? [true]
       : v.columns === "one"
         ? [false]
-        : names.length >= 5
+        : names.length >= (deep || pushpa ? 4 : 5)
           ? [true, false]
           : [false, true];
   // First tighten spacing, then reduce the portrait and finally the type.
@@ -556,5 +575,120 @@ function paintIllustration(ctx, frame, portrait, v, river, scale, font, color) {
   if (v.showPhoto)
     crop(ctx, portrait, v, 0, river ? 267 : 292, river ? 208 : 186,
       river ? 269 : 240, null, false);
+  ctx.restore();
+}
+
+// Draw in portrait-relative units so the ornaments follow the adaptive photo.
+function memorialPortrait(ctx, img, v, x, y, h, accent, deep) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(h / 400, h / 400);
+  const brass = ctx.createLinearGradient(-58, 0, 58, 0);
+  ["#73400f", "#d39935", "#fff0ac", "#ab671a", "#eaba52", "#62300b"]
+    .forEach((color, i) => brass.addColorStop(i / 5, color));
+  function oval(cx, cy, rx, ry, color, angle = 0) {
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, rx, ry, angle, 0, 2 * Math.PI);
+    ctx.fill();
+  }
+  function flower(cx, cy, radius, tint) {
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.scale(radius / 24, radius / 24);
+    for (let i = 0; i < 8; i++) {
+      ctx.rotate(Math.PI / 4);
+      oval(0, -12, 7, 13, tint);
+      oval(0, -8, 3, 8, "#ffffff55");
+    }
+    oval(0, 0, 6, 6, "#b56719");
+    oval(-1, -1, 4, 4, "#ffcf5d");
+    ctx.restore();
+  }
+  function lamp() {
+    ctx.fillStyle = brass;
+    ctx.beginPath();
+    ctx.moveTo(-63, 347);
+    ctx.quadraticCurveTo(-4, 333, -7, 189);
+    ctx.quadraticCurveTo(-54, 180, -70, 146);
+    ctx.lineTo(70, 146);
+    ctx.quadraticCurveTo(54, 180, 7, 189);
+    ctx.quadraticCurveTo(4, 333, 63, 347);
+    ctx.fill();
+    oval(0, 348, 63, 10, brass);
+    oval(0, 340, 45, 7, brass);
+    oval(0, 146, 71, 12, brass);
+    oval(0, 145, 61, 7, "#723612");
+    for (const [cy, r] of [[193, 21], [214, 14], [276, 18], [317, 30]])
+      oval(0, cy, r, 6, brass);
+    oval(0, 244, 16, 22, brass);
+    const glow = ctx.createRadialGradient(0, 109, 4, 0, 109, 80);
+    glow.addColorStop(0, "#ffce59aa");
+    glow.addColorStop(1, "#ffce5900");
+    oval(0, 109, 80, 80, glow);
+    for (const [s, color] of [[1, "#e98515"], [0.67, "#fff8b7"]]) {
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.moveTo(0, 144);
+      ctx.bezierCurveTo(-46*s, 137, 2, 144-62*s, 4, 144-85*s);
+      ctx.bezierCurveTo(7, 144-55*s, 44*s, 134, 0, 144);
+      ctx.fill();
+    }
+  }
+  function incense() {
+    for (const dx of [-44, 0, 44]) {
+      ctx.strokeStyle = "#50423d";
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(dx * 0.12, 296);
+      ctx.lineTo(dx, 122);
+      ctx.stroke();
+      oval(dx, 122, 2.6, 4, "#df6027");
+      ctx.strokeStyle = "#95879555";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(dx, 114);
+      ctx.bezierCurveTo(dx-26, 90, dx+30, 68, dx, 44);
+      ctx.stroke();
+    }
+    oval(0, 329, 53, 8, brass);
+    oval(0, 307, 32, 25, brass);
+    oval(0, 286, 21, 6, brass);
+    flower(-29, 326, 19, "#b8305c");
+    flower(10, 332, 15, "#eeb55e");
+  }
+  for (const sign of [-1, 1]) {
+    ctx.save();
+    ctx.translate(sign * Math.min(350, 138000 / h), 0);
+    ctx.scale(sign, 1);
+    if (deep) lamp();
+    else incense();
+    ctx.restore();
+  }
+  if (deep) {
+    ctx.fillStyle = "#71380e";
+    ctx.fillRect(-163, 4, 326, 392);
+    ctx.strokeStyle = "#e6bd6f";
+    ctx.lineWidth = 4;
+    ctx.strokeRect(-156, 11, 312, 378);
+    crop(ctx, img, v, 0, 19, 296, 362, null, false);
+  } else {
+    crop(ctx, img, v, 0, 6, 352, 352, accent, true);
+    for (const sign of [-1, 1]) {
+      ctx.save();
+      ctx.scale(sign, 1);
+      for (let i = 0; i < 6; i++) {
+        const dx = 30 + i * 22, cy = 362 - i * i * 2.4;
+        oval(dx, cy, 12, 32, "#507454", 0.48);
+        oval(dx + 10, cy + 9, 10, 30, "#899960", 1.25);
+      }
+      flower(129, 321, 16, "#e49ab4");
+      flower(96, 342, 22, "#fff9e9");
+      flower(65, 350, 24, "#b32d59");
+      flower(34, 368, 21, "#f6b0bf");
+      ctx.restore();
+    }
+    flower(0, 357, 32, "#fff9ed");
+  }
   ctx.restore();
 }
