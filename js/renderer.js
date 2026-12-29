@@ -3,7 +3,7 @@ export function renderCard(
   ctx,
   { H, colors, frame, portrait, values: v, spiritual = [] },
 ) {
-  const [, , titleColor, ink, panel, contrast, accent, layout] = colors;
+  const [, , titleColor, ink, panel, contrast, accent, layout, background] = colors;
   const illustrated = layout === "illustrated";
   const river = colors[1] === "river";
   const classic = layout === "classic" || layout === "compact";
@@ -299,7 +299,7 @@ export function renderCard(
       spare,
       paint() {
         ctx.fillStyle =
-          layout === "minimal" ? "#fffeFA" : oval ? "#fff7f2" : "#fff7e9";
+          background ?? (layout === "minimal" ? "#fffeFA" : oval ? "#fff7f2" : "#fff7e9");
         ctx.fillRect(0, 0, 1080, H);
         if (illustrated) {
           paintIllustration(ctx, frame, portrait, v, river, scale, font, titleColor);

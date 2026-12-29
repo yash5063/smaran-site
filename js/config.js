@@ -208,6 +208,17 @@ const themes = [
     "#a37a42",
     "illustrated",
   ],
+  [
+    "Black & White",
+    "plain",
+    "#000000",
+    "#000000",
+    "#ffffff",
+    "#000000",
+    "#000000",
+    "minimal",
+    "#ffffff",
+  ],
 ];
 const formats = [
   ["9:16", 1920],
