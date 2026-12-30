@@ -732,3 +732,98 @@ select {
   #selection, #layoutTools, #surface::before, #surface::after { display: none !important; }
   #surface canvas { outline: none; }
 }
+
+#themeToggle {
+  width: 42px;
+  height: 42px;
+  padding: 0;
+  border-radius: 50%;
+  color: var(--wine);
+}
+#themeToggle svg { width: 21px; height: 21px; }
+:root:not([data-theme="dark"]) .sun,
+:root[data-theme="dark"] .moon { display: none; }
+@media screen and (max-width: 800px) {
+  #themeToggle { width: 36px; height: 36px; }
+}
+@media screen and (max-width: 480px) {
+  header { padding: 0 10px; }
+  .brand { font-size: 21px; }
+  nav button { padding: 8px; min-height: 36px; }
+  #save { font-size: 0; gap: 0; }
+  #save::after { content: "PNG"; font-size: 12px; margin-left: 4px; }
+}
+@media screen and (max-width: 360px) {
+  .brand svg, #save::after { display: none; }
+  header { padding: 0 6px; }
+  nav { gap: 3px; }
+}
+@media screen {
+  :root {
+    --paper: #ffffff;
+    --ink: #302623;
+    --muted: #726661;
+    --field: #ffffff;
+    --edge: #ddd5cf;
+    --desk: #f3f0ec;
+    --dot: #ded9d2;
+    --hover: #faf3ef;
+    --picked: #fcf3ee;
+    --accent: #802f36;
+    --rule: #e7e1dc;
+    --action: #802f36;
+    --action-hover: #67232a;
+    --action-text: #ffffff;
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --paper: #1e1b20;
+    --ink: #f7f1ed;
+    --muted: #c9bdbe;
+    --field: #2b272e;
+    --edge: #584f58;
+    --desk: #141317;
+    --dot: #39343c;
+    --hover: #3c3038;
+    --picked: #482c37;
+    --accent: #ffb4bb;
+    --rule: #413940;
+    --action: #f4a9b1;
+    --action-hover: #ffc3c8;
+    --action-text: #371920;
+  }
+  body {
+    --wine: var(--accent);
+    --line: var(--rule);
+    background: var(--paper);
+    color: var(--ink);
+  }
+  header, aside, dialog { background: var(--paper); color: var(--ink); }
+  dialog::backdrop { background: #100b1280; }
+  .brand span, .plain, small, p, .bar, .tools button { color: var(--muted); }
+  .bar b { color: var(--ink); }
+  .brand span { border-color: var(--line); }
+  summary::after { border-color: var(--muted); }
+  article {
+    background: radial-gradient(var(--dot) .75px, transparent 1px) 0 0/16px 16px, var(--desk);
+  }
+  article.large .bar { background: var(--desk); }
+  button:not(.plain), input, textarea, select, .tools,
+  #layoutTools button, #layoutTools select {
+    background: var(--field);
+    border-color: var(--edge);
+  }
+  button:enabled:hover, #layoutTools button:enabled:hover { background: var(--hover); }
+  .choices button[aria-pressed="true"] {
+    background: var(--picked);
+    border-color: var(--accent);
+  }
+  button.primary, #customize[aria-pressed="true"] {
+    background: var(--action);
+    border-color: var(--action);
+    color: var(--action-text);
+  }
+  button.primary:enabled:hover { background: var(--action-hover); }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  input:focus, textarea:focus { border-color: var(--accent); }
+}

@@ -4,7 +4,17 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Smaran | Memorial Card Studio</title>
-    <link rel="stylesheet" href="css/editor.css?v=layout1" />
+    <script>
+      // Apply the saved choice before the first paint.
+      let preferredTheme;
+      try { preferredTheme = localStorage.getItem("smaran.theme"); } catch {}
+      document.documentElement.dataset.theme =
+        preferredTheme === "light" || preferredTheme === "dark" ? preferredTheme :
+        matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+    </script>
+    <script defer src="js/vendor/gsap.min.js"></script>
+    <script defer src="js/theme.js"></script>
+    <link rel="stylesheet" href="css/editor.css?v=theme1" />
   </head>
   <body>
     <header>
@@ -16,11 +26,20 @@
         >Smaran<span>Memorial Card Studio</span>
       </div>
       <nav>
+        <button id="themeToggle" type="button" aria-label="Dark mode" aria-pressed="false">
+          <svg class="moon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M21 13A9 9 0 0 1 11 3a9.1 9.1 0 1 0 10 10Z" />
+          </svg>
+          <svg class="sun" viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="12" r="4" />
+            <path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5" />
+          </svg>
+        </button>
         <button class="plain" id="reset" aria-label="Reset" data-icon="reset">
           <span>Reset</span></button
         ><button id="print" aria-label="Print" data-icon="print">
           <span>Print</span></button
-        ><button class="primary" id="save" data-icon="save">
+        ><button class="primary" id="save" aria-label="Download PNG" data-icon="save">
           Download PNG
         </button>
       </nav>
