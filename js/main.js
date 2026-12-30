@@ -105,15 +105,36 @@ function switchWording(wasTemple, isTemple) {
     $("deathLabel").value = labels[Number(isTemple)];
 }
 const images = {};
-for (const [name, src] of Object.entries(artwork)) {
+const loading = new Set();
+const failed = new Set();
+const visibleTiles = new Set();
+let refreshTile;
+
+function artworkReady(i) {
+  const key = themes[i][1];
+  if (!artwork[key] || images[key]) return true;
+  if (loading.has(key) || failed.has(key)) return false;
+  loading.add(key);
   const img = new Image();
-  img.src = src;
-  images[name] = img;
+  img.fetchPriority = i === theme ? "high" : "low";
+  img.src = artwork[key];
+  img.decode().then(
+    () => { images[key] = img; },
+    () => { failed.add(key); },
+  ).then(() => {
+    loading.delete(key);
+    if (themes[theme][1] === key) draw();
+    else for (const tile of visibleTiles) {
+      if (themes[tiles.indexOf(tile)][1] === key) refreshTile?.(tile);
+    }
+  });
+  return false;
 }
 const tiles = themes.map(([name], i) => {
   const button = document.createElement("button"),
     tile = document.createElement("canvas");
   tile.width = 216;
+  tile.height = Math.round(formats[format][1] / 5);
   tile.setAttribute("aria-hidden", "true");
   button.append(tile, name);
   button.onclick = () => {
@@ -121,11 +142,26 @@ const tiles = themes.map(([name], i) => {
     switchWording(previousTemple, next);
     previousTemple = next;
     theme = i;
+    failed.delete(themes[i][1]);
+    artworkReady(i);
     draw();
   };
   $("designs").append(button);
   return tile;
 });
+if ("IntersectionObserver" in window) {
+  const observer = new IntersectionObserver(entries => {
+    for (const { target, isIntersecting } of entries) {
+      if (isIntersecting) {
+        visibleTiles.add(target);
+        refreshTile?.(target);
+      } else visibleTiles.delete(target);
+    }
+  });
+  tiles.forEach(tile => observer.observe(tile));
+} else {
+  tiles.forEach(tile => visibleTiles.add(tile));
+}
 formats.forEach(([name, H], i) => {
   const button = document.createElement("button"),
     icon = document.createElement("i");
@@ -218,6 +254,18 @@ function draw(previewOnly = false) {
     );
   }
   $("percent").value = $("zoom").value + "%";
+  if (!artworkReady(theme)) {
+    clearTimeout(galleryTimer);
+    refreshTile = undefined;
+    $("save").disabled = $("print").disabled = true;
+    document.body.classList.add("invalid");
+    $("surface").hidden = true;
+    $("warn").textContent = failed.has(themes[theme][1])
+      ? "Could not load this template. Select it again to retry."
+      : "Loading template…";
+    return;
+  }
+  $("surface").hidden = false;
   const values = readValues();
   function paint(target, i) {
     const colors = themes[i];
@@ -246,11 +294,15 @@ function draw(previewOnly = false) {
   document.body.classList.toggle("invalid", !valid);
   if (previewOnly === true) return;
   clearTimeout(galleryTimer);
+  refreshTile = undefined;
   galleryTimer = setTimeout(() => {
-    tiles.forEach((tile, i) => {
+    refreshTile = tile => {
+      const i = tiles.indexOf(tile);
       tile.height = Math.round(H / 5);
+      if (!artworkReady(i)) return;
       tile.parentElement.classList.toggle("overflow", !paint(tile, i));
-    });
+    };
+    visibleTiles.forEach(refreshTile);
   }, 160);
 }
 for (const [i, id] of ["deity", "guru"].entries()) {
@@ -291,8 +343,8 @@ for (const [i, id] of ["deity", "guru"].entries()) {
   };
 }
 $("save").disabled = $("print").disabled = true;
+artworkReady(theme);
 Promise.all([
-  ...Object.values(images).map((img) => img.decode()),
   $("thumb").decode(),
   document.fonts.load("bold 40px Gu", "શાંતિ"),
   document.fonts.load("40px Gu", "શાંતિ"),
