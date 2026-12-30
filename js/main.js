@@ -25,35 +25,48 @@ const fontChoices = [
   ["GuFarsan", "Farsan"],
 ];
 const sampleText = "પ્રાર્થના";
-const unavailable = [];
+let fontRequest = 0;
+let fontPending = false;
 for (const [family, name] of fontChoices) {
   const button = document.createElement("button");
   button.type = "button";
-  button.disabled = true;
   button.setAttribute("aria-label", name);
   button.setAttribute("aria-pressed", String(family === cardFont));
   const sample = document.createElement("span");
   sample.lang = "gu";
   sample.setAttribute("aria-hidden", "true");
-  sample.style.fontFamily = family + ", Gu, serif";
+  // A rendered sample would download its font before the user selected it.
+  sample.style.fontFamily = "Gu, serif";
   sample.textContent = sampleText;
   button.append(sample, name);
   $("cardFonts").append(button);
-  button.onclick = () => {
+  button.onclick = async () => {
+    const request = ++fontRequest;
+    fontPending = family !== cardFont;
+    $("fontStatus").textContent = fontPending ? "Loading " + name + "…" : "";
+    if (fontPending) {
+      $("save").disabled = $("print").disabled = true;
+      try {
+        const faces = await document.fonts.load("bold 40px " + family, sampleText);
+        if (!faces.length) throw new Error("Font unavailable");
+      } catch {
+        if (request !== fontRequest) return;
+        fontPending = false;
+        $("fontStatus").textContent = "Could not load " + name + ". Tap to retry.";
+        draw();
+        return;
+      }
+      if (request !== fontRequest) return;
+    }
+    fontPending = false;
+    $("fontStatus").textContent = "";
+    sample.style.fontFamily = family + ", Gu, serif";
     cardFont = family;
     for (const choice of $("cardFonts").children) {
       choice.setAttribute("aria-pressed", String(choice === button));
     }
     draw();
   };
-  // Only enable a face once canvas can use its actual glyph metrics.
-  document.fonts.load("bold 40px " + family, sampleText).then((faces) => {
-    if (!faces.length) throw new Error("Font unavailable");
-    button.disabled = false;
-  }).catch(() => {
-    unavailable.push(name);
-    $("fontStatus").textContent = "Could not load " + unavailable.join(", ") + ".";
-  });
 }
 const fields = groups.flatMap(([, , rows]) => rows.map(([id]) => id));
 const privateFields = groups[0][2].map((row) => row[0]);
@@ -290,7 +303,7 @@ function draw(previewOnly = false) {
   $("warn").textContent = valid
     ? ""
     : "Try Simple Elegance, 9:16, automatic columns or shorter text.";
-  $("save").disabled = $("print").disabled = !valid;
+  $("save").disabled = $("print").disabled = !valid || fontPending;
   document.body.classList.toggle("invalid", !valid);
   if (previewOnly === true) return;
   clearTimeout(galleryTimer);
@@ -347,7 +360,6 @@ artworkReady(theme);
 Promise.all([
   $("thumb").decode(),
   document.fonts.load("bold 40px Gu", "શાંતિ"),
-  document.fonts.load("40px Gu", "શાંતિ"),
 ])
   .then(() => {
     ready = true;
