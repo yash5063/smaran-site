@@ -1,7 +1,7 @@
 // The same layout calculation drives thumbnails, the preview and the exported PNG.
 export function renderCard(
   ctx,
-  { H, colors, frame, portrait, values: v, spiritual = [], place = (_, paint) => paint(), edits = {} },
+  { H, colors, frame, portrait, values: v, spiritual = [], place = (_, paint) => paint(), edits = {}, preview },
 ) {
   const [, , titleColor, ink, panel, contrast, accent, layout, background] = colors;
   const illustrated = layout === "illustrated";
@@ -433,6 +433,13 @@ export function renderCard(
     for (const two of modes) {
       const plan = measure(factor, size * pic, Math.round(space * scale), two);
       if (plan.valid) {
+        if (preview) {
+          preview.repaint = session => {
+            place = session.place;
+            edits = session.edits;
+            plan.paint();
+          };
+        }
         plan.paint();
         return true;
       }
@@ -556,8 +563,12 @@ function paintIllustration(ctx, frame, portrait, v, river, scale, font, color, l
   const top = river ? 242 : 270;
   const end = river ? 588 : 630;
   const left = 432 - 155 * scale;
+  // Source rectangles use the master artwork's coordinate system even on thumbnails.
+  const sx = frame.naturalWidth / 864, sy = frame.naturalHeight / 1536;
+  const piece = (x, y, w, h, dx, dy, dw, dh) =>
+    ctx.drawImage(frame, x*sx, y*sy, w*sx, h*sy, dx, dy, dw, dh);
   const band = (x, w, dest, width) =>
-    ctx.drawImage(frame, x, top, w, end - top, dest, top, width, end - top);
+    piece(x, top, w, end - top, dest, top, width, end - top);
   ctx.drawImage(frame, 0, 0, 864, 1536);
   if (scale < 1) {
     band(48, 229, 48, left - 48);
@@ -569,11 +580,11 @@ function paintIllustration(ctx, frame, portrait, v, river, scale, font, color, l
   const original = river ? "ઉત્તરક્રિયા" : "અંતિમ યાત્રા";
   const [tx, ty, tw, th] = river ? [241, 79, 390, 115] : [183, 91, 510, 128];
   const custom = v.title !== original || v.cardFont !== "Gu" || edits.Heading;
-  if (custom) ctx.drawImage(frame, tx, 780, tw, th, tx, ty, tw, th);
+  if (custom) piece(tx, 780, tw, th, tx, ty, tw, th);
   const [px, py, pw, ph] = river ? [253, 253, 310, 331] : [285, 278, 300, 310];
   const X = 432 + (px - 432) * scale;
   if (edits.Photo && v.showPhoto)
-    ctx.drawImage(frame, px, 764, pw, ph, X, py, pw * scale, ph);
+    piece(px, 764, pw, ph, X, py, pw * scale, ph);
   ctx.restore();
   if (v.title) layer("Heading", 540, ty*1.25*scale, tw*1.25, th*1.25*scale, () => {
     if (!custom) return;
@@ -589,7 +600,7 @@ function paintIllustration(ctx, frame, portrait, v, river, scale, font, color, l
     ctx.save();
     ctx.scale(1.25, 1.25 * scale);
     if (edits.Photo && v.showPhoto)
-      ctx.drawImage(frame, px, py, pw, ph, X, py, pw * scale, ph);
+      piece(px, py, pw, ph, X, py, pw * scale, ph);
     paintInset(ctx, portrait, v, river, scale);
     ctx.restore();
   }

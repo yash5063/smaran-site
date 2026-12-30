@@ -1,56 +1,56 @@
 @font-face {
   font-family: Gu;
-  src: url(../assets/fonts/NotoSerifGujarati-Regular.ttf);
+  src: url(../assets/fonts/NotoSerifGujarati-Regular.woff2) format("woff2"), url(../assets/fonts/NotoSerifGujarati-Regular.ttf) format("truetype");
 }
 @font-face {
   font-family: Gu;
   font-weight: bold;
-  src: url(../assets/fonts/NotoSerifGujarati-Bold.ttf);
+  src: url(../assets/fonts/NotoSerifGujarati-Bold.woff2) format("woff2"), url(../assets/fonts/NotoSerifGujarati-Bold.ttf) format("truetype");
 }
 @font-face {
   font-family: GuSans;
   font-weight: bold;
-  src: url(../assets/fonts/NotoSansGujarati-Bold.ttf);
+  src: url(../assets/fonts/NotoSansGujarati-Bold.woff2) format("woff2"), url(../assets/fonts/NotoSansGujarati-Bold.ttf) format("truetype");
 }
 @font-face {
   font-family: GuHind;
   font-weight: bold;
-  src: url(../assets/fonts/HindVadodara-Bold.ttf);
+  src: url(../assets/fonts/HindVadodara-Bold.woff2) format("woff2"), url(../assets/fonts/HindVadodara-Bold.ttf) format("truetype");
 }
 @font-face {
   font-family: GuMukta;
   font-weight: bold;
-  src: url(../assets/fonts/MuktaVaani-Bold.ttf);
+  src: url(../assets/fonts/MuktaVaani-Bold.woff2) format("woff2"), url(../assets/fonts/MuktaVaani-Bold.ttf) format("truetype");
 }
 @font-face {
   font-family: GuBaloo;
   font-weight: 400 800;
-  src: url(../assets/fonts/BalooBhai2-Variable.ttf);
+  src: url(../assets/fonts/BalooBhai2-Variable.woff2) format("woff2"), url(../assets/fonts/BalooBhai2-Variable.ttf) format("truetype");
 }
 @font-face {
   font-family: GuShrikhand;
   font-weight: bold;
-  src: url(../assets/fonts/Shrikhand-Regular.ttf);
+  src: url(../assets/fonts/Shrikhand-Regular.woff2) format("woff2"), url(../assets/fonts/Shrikhand-Regular.ttf) format("truetype");
 }
 @font-face {
   font-family: GuRasa;
   font-weight: 300 700;
-  src: url(../assets/fonts/Rasa-Variable.ttf);
+  src: url(../assets/fonts/Rasa-Variable.woff2) format("woff2"), url(../assets/fonts/Rasa-Variable.ttf) format("truetype");
 }
 @font-face {
   font-family: GuAnek;
   font-weight: 100 800;
-  src: url(../assets/fonts/AnekGujarati-Variable.ttf);
+  src: url(../assets/fonts/AnekGujarati-Variable.woff2) format("woff2"), url(../assets/fonts/AnekGujarati-Variable.ttf) format("truetype");
 }
 @font-face {
   font-family: GuMogra;
   font-weight: bold;
-  src: url(../assets/fonts/Mogra-Regular.ttf);
+  src: url(../assets/fonts/Mogra-Regular.woff2) format("woff2"), url(../assets/fonts/Mogra-Regular.ttf) format("truetype");
 }
 @font-face {
   font-family: GuFarsan;
   font-weight: bold;
-  src: url(../assets/fonts/Farsan-Regular.ttf);
+  src: url(../assets/fonts/Farsan-Regular.woff2) format("woff2"), url(../assets/fonts/Farsan-Regular.ttf) format("truetype");
 }
 * {
   box-sizing: border-box;

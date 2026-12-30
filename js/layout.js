@@ -222,6 +222,9 @@ export function setupLayout($, canvas, draw) {
     if (drag?.id !== e.pointerId) return;
     move(e);
     const before = drag.before;
+    // record() paints the final position and schedules the gallery refresh.
+    cancelAnimationFrame(raf);
+    raf = null;
     drag = null;
     surface.classList.remove("snapX", "snapY");
     record(before);

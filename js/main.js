@@ -1,9 +1,9 @@
 import { setupLayout } from "./layout.js";
-import { groups, themes, formats, occasions, artwork } from "./config.js";
+import { groups, themes, formats, occasions, artwork } from "./config.js?v=assets2";
 import { setupForm } from "./form.js";
 import { setupPortrait } from "./portrait.js";
 import { setupExport } from "./export.js";
-import { renderCard } from "./renderer.js?v=layout1";
+import { renderCard } from "./renderer.js?v=assets2";
 const $ = (id) => document.getElementById(id);
 const canvas = document.querySelector("#board canvas"),
   article = document.querySelector("article");
@@ -118,26 +118,29 @@ function switchWording(wasTemple, isTemple) {
     $("deathLabel").value = labels[Number(isTemple)];
 }
 const images = {};
+const thumbnails = {};
 const loading = new Set();
 const failed = new Set();
 const visibleTiles = new Set();
 let refreshTile;
 
-function artworkReady(i) {
+function artworkReady(i, small = false) {
   const key = themes[i][1];
-  if (!artwork[key] || images[key]) return true;
-  if (loading.has(key) || failed.has(key)) return false;
-  loading.add(key);
+  const cache = small ? thumbnails : images;
+  const id = small ? "thumb:" + key : key;
+  if (!artwork[key] || cache[key] || (small && images[key])) return true;
+  if (loading.has(id) || failed.has(id)) return false;
+  loading.add(id);
   const img = new Image();
-  img.fetchPriority = i === theme ? "high" : "low";
-  img.src = artwork[key];
+  img.fetchPriority = small ? "low" : "high";
+  img.src = small ? artwork[key].replace("/templates/", "/templates/thumbs/").replace(/\.png$/, ".webp") : artwork[key];
   img.decode().then(
-    () => { images[key] = img; },
-    () => { failed.add(key); },
+    () => { cache[key] = img; },
+    () => { failed.add(id); },
   ).then(() => {
-    loading.delete(key);
-    if (themes[theme][1] === key) draw();
-    else for (const tile of visibleTiles) {
+    loading.delete(id);
+    if (!small && themes[theme][1] === key) draw();
+    else if (cache[key]) for (const tile of visibleTiles) {
       if (themes[tiles.indexOf(tile)][1] === key) refreshTile?.(tile);
     }
   });
@@ -248,9 +251,22 @@ function readValues() {
   }
   return data;
 }
+const preview = {};
+let galleryFrame;
 function draw(previewOnly = false) {
   if (!ready) return;
   const [ratio, H] = formats[format];
+  clearTimeout(galleryTimer);
+  cancelAnimationFrame(galleryFrame);
+  refreshTile = undefined;
+  // A drag only changes transforms. Keep the measured lines and block positions.
+  if (previewOnly === true && preview.repaint) {
+    const session = layout.begin(current + ":" + theme + ":" + H, canvas);
+    preview.repaint(session);
+    session.finish();
+    return;
+  }
+  preview.repaint = null;
   $("devotion").hidden = themes[theme][7] !== "temple";
   if (canvas.height !== H) canvas.height = H;
   canvas.style.setProperty("--ratio", 1080 / H);
@@ -268,8 +284,6 @@ function draw(previewOnly = false) {
   }
   $("percent").value = $("zoom").value + "%";
   if (!artworkReady(theme)) {
-    clearTimeout(galleryTimer);
-    refreshTile = undefined;
     $("save").disabled = $("print").disabled = true;
     document.body.classList.add("invalid");
     $("surface").hidden = true;
@@ -290,7 +304,8 @@ function draw(previewOnly = false) {
       edits: session.edits,
       place: session.place,
       H,
-      frame: images[colors[1]],
+      preview: target === canvas ? preview : null,
+      frame: target === canvas ? images[colors[1]] : thumbnails[colors[1]] || images[colors[1]],
       colors,
       portrait: $("thumb"),
       values,
@@ -305,18 +320,27 @@ function draw(previewOnly = false) {
     : "Try Simple Elegance, 9:16, automatic columns or shorter text.";
   $("save").disabled = $("print").disabled = !valid || fontPending;
   document.body.classList.toggle("invalid", !valid);
-  if (previewOnly === true) return;
-  clearTimeout(galleryTimer);
-  refreshTile = undefined;
   galleryTimer = setTimeout(() => {
-    refreshTile = tile => {
+    const queue = new Set();
+    function paintNext() {
+      galleryFrame = null;
+      const tile = queue.values().next().value;
+      queue.delete(tile);
+      if (queue.size) galleryFrame = requestAnimationFrame(paintNext);
+      if (!visibleTiles.has(tile)) return;
       const i = tiles.indexOf(tile);
-      tile.height = Math.round(H / 5);
-      if (!artworkReady(i)) return;
+      const height = Math.round(H / 5);
+      if (tile.height !== height) tile.height = height;
+      if (!artworkReady(i, true)) return;
       tile.parentElement.classList.toggle("overflow", !paint(tile, i));
+    }
+    galleryFrame = null;
+    refreshTile = tile => {
+      queue.add(tile);
+      if (galleryFrame === null) galleryFrame = requestAnimationFrame(paintNext);
     };
     visibleTiles.forEach(refreshTile);
-  }, 160);
+  }, 300);
 }
 for (const [i, id] of ["deity", "guru"].entries()) {
   const input = $(id);

@@ -101,9 +101,9 @@ const groups = [
 const artwork = {
   river: "assets/templates/riverside.webp",
   lamp: "assets/templates/temple-lamp.webp",
-  gold: "assets/templates/frame.png",
-  silver: "assets/templates/silver.png",
-  navy: "assets/templates/lotus.png",
+  gold: "assets/templates/frame.webp",
+  silver: "assets/templates/silver.webp",
+  navy: "assets/templates/lotus.webp",
   pearl: "assets/templates/pearl.png",
   mandir: "assets/templates/mandir.png",
 };
